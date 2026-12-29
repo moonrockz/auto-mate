@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${cursor.currentDocument.rawTitle} · Moonrockz</title>
-  <!-- Moonrockz artwork from moonrockz/moonspec, site/public at c3ee873. -->
-  <link rel="icon" href="@:target(/assets/favicon.png)">
+  <link rel="icon" type="image/png" sizes="32x32" href="@:target(/assets/mc-factory-32.png)">
+  <link rel="apple-touch-icon" href="@:target(/assets/mc-factory.png)">
   <script src="@:target(/assets/theme.js)"></script>
   <link rel="stylesheet" href="@:target(/assets/site.css)">
 </head>
@@ -14,8 +14,21 @@
   <header>
     <div class="wrap bar">
       <a class="brand" href="@:target(/README.md)">
-        <img src="@:target(/assets/moonrockz.png)" alt="Moonrockz" width="64" height="64">
-        mc-factory
+        <img src="@:target(/assets/mc-factory.png)" alt="mc-factory" width="56" height="56">
+        <svg class="wordmark" aria-hidden="true" viewBox="0 0 421 82">
+          <g fill="none" stroke="currentColor" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 24v34M7 39c0-20 26-21 26-2v21M33 39c0-20 26-21 26-2v21"/>
+            <path d="M102 28.5A17.3 17.3 0 1 0 102 53.5"/>
+            <path d="M120 42h14" stroke="var(--accent)" stroke-width="9"/>
+            <path d="M160 58V21Q160 5 177 8M150 26h23"/>
+            <circle cx="200" cy="41" r="17"/><path d="M217 24v34"/>
+            <path d="M260 28.5A17.3 17.3 0 1 0 260 53.5"/>
+            <path d="M280 13v33q0 14 14 11M271 26h22"/>
+            <circle cx="322" cy="41" r="17"/>
+            <path d="M354 24v34M354 41q3-17 17-17"/>
+            <path d="M383 24l15 33M414 24l-19 41q-4 10-14 8"/>
+          </g>
+        </svg>
       </a>
       <a class="repo" href="https://github.com/moonrockz/mc-factory" aria-label="mc-factory on GitHub">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>

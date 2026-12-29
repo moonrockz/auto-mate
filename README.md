@@ -1,4 +1,4 @@
-# mc-factory
+# <img src="docs/assets/mc-factory.png" alt="" width="64" align="middle"> mc-factory
 
 A general-purpose software factory in the [Mission Control Suite](https://github.com/moonrockz/mission-control-suite).
 Use it from a local checkout without a Mission Control installation, server or account.
