@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="${?laika.site.metadata.language}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${cursor.currentDocument.rawTitle} · Moonrockz</title>
+  <!-- Moonrockz artwork from moonrockz/moonspec, site/public at c3ee873. -->
+  <link rel="icon" href="@:target(/assets/favicon.png)">
+  <script src="@:target(/assets/theme.js)"></script>
+  <link rel="stylesheet" href="@:target(/assets/site.css)">
+</head>
+<body>
+  <a class="skip" href="#guide">Skip to guide</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="@:target(/README.md)">
+        <img src="@:target(/assets/moonrockz.png)" alt="Moonrockz" width="64" height="64">
+        mc-factory
+      </a>
+      <a class="repo" href="https://github.com/moonrockz/mc-factory" aria-label="mc-factory on GitHub">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>
+        <span>GitHub</span>
+      </a>
+      <div id="theme" role="radiogroup" aria-label="Color theme" hidden>
+        <label title="Light">
+          <input type="radio" name="theme" value="light" aria-label="Light">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>
+        </label>
+        <label title="Dark">
+          <input type="radio" name="theme" value="dark" aria-label="Dark">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg>
+        </label>
+        <label title="Use system theme">
+          <input type="radio" name="theme" value="system" aria-label="Use system theme" checked>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </label>
+      </div>
+    </div>
+  </header>
+  <div class="wrap layout">
+    <nav aria-label="On this page">
+      <strong>On this page</strong>
+      @:navigationTree {
+        entries = [{ target = "#", excludeRoot = true, depth = 1 }]
+      }
+    </nav>
+    <main id="guide" tabindex="-1">
+      ${cursor.currentDocument.content}
+    </main>
+  </div>
+</body>
+</html>
