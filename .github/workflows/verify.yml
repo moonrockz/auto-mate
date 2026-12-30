@@ -31,6 +31,7 @@ jobs:
       - name: Test and inspect this checkout
         run: |
           sbt test
+          sbt "run inspect --help" | grep -F 'auto-mate inspect'
           sbt "run inspect ." | grep -F 'build.sbt (sbt)'
         shell: bash
       - name: Build and check the Laika site
@@ -39,10 +40,12 @@ jobs:
           cd target/docs/site
           grep -F 'aria-label="Color theme"' index.html
           test -s assets/site.css
-          grep -F 'src="assets/mc-factory.png"' index.html
-          grep -F 'href="assets/mc-factory-32.png"' index.html
-          test -s assets/mc-factory.png
-          test -s assets/mc-factory-32.png
+          grep -F 'href="assets/auto-mate-32.png"' index.html
+          test -s assets/auto-mate-32.png
+          for image in auto-mate pair-programming mobile-activation; do
+            grep -F "src=\"assets/$image.png\"" index.html
+            test -s "assets/$image.png"
+          done
           node --check assets/theme.js
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: github.event_name == 'push'

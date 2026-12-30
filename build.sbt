@@ -11,7 +11,7 @@ def kyo(module: String): ModuleID =
 lazy val root = project.in(file("."))
   .enablePlugins(LaikaPlugin)
   .settings(
-    name := "mc-factory",
+    name := "auto-mate",
     publish / skip := true,
     Compile / mainClass := Some("moonrockz.factory.Main"),
     Compile / run / fork := true,
