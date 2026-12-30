@@ -97,10 +97,17 @@ nav a {
 }
 nav a:hover, nav a:focus-visible { border-color: var(--accent); }
 main { overflow-wrap: anywhere; }
+main p > img:is([src$="/pair-programming.png"], [src$="/mobile-activation.png"]) {
+  float: right;
+  width: clamp(5rem, 19%, 8rem);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 0 1rem 1.25rem;
+}
 h1, h2 { line-height: 1.2; letter-spacing: -.035em; }
 h1 { margin: 0; font-size: clamp(2rem, 3.6vw, 2.6rem); }
 h1 + p { font-size: 1.15rem; color: var(--muted); margin: 1rem 0 0; }
-h2 { font-size: 1.55rem; margin: 2.6rem 0 1rem; position: relative; }
+h2 { clear: both; font-size: 1.55rem; margin: 2.6rem 0 1rem; position: relative; }
 h2 ~ h2 { border-top: 1px solid var(--border); padding-top: 2.25rem; }
 .anchor-link { position: absolute; right: 100%; padding-right: .5rem; text-decoration: none; }
 .anchor-link i { display: none; }
@@ -118,6 +125,7 @@ code { font: .9em/1.6 var(--mono); }
   border-radius: .3rem;
 }
 pre {
+  clear: both;
   margin: 1rem 0;
   padding: .95rem 1.2rem;
   border-radius: .6rem;

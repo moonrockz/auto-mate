@@ -1,12 +1,14 @@
-# Inspect a project with mc-factory
+# Getting started with auto-mate
 
+![The Moonrockz rabbit taps a phone to bring its robot teammate to life](assets/mobile-activation.png)
 You’ve just cloned a project. Which build tools might you need?
 Start by looking for familiar files in its top-level directory.
 
 ## Try the factory on itself
 
-Install JDK 25 and sbt 2.1.2. From a trusted copy of
-[mc-factory](https://github.com/moonrockz/mc-factory), run this command.
+Install JDK 25 and sbt 2.1.2. The repository and CLI still use the name
+[`mc-factory`](https://github.com/moonrockz/mc-factory). From a trusted
+checkout, run this command.
 
 ```sh
 sbt "run inspect ."
@@ -23,8 +25,9 @@ The inspector checks filenames without reading build scripts or executing tasks.
 
 ## Check a different project
 
+![The Moonrockz rabbit and its robot teammate share a keyboard](assets/pair-programming.png)
 Suppose you have [Mission Control](https://github.com/moonrockz/mission-control)
-beside your mc-factory checkout. Stay in mc-factory and pass the other directory.
+beside your auto-mate checkout. Stay in the same folder and pass the other directory.
 
 ```sh
 sbt "run inspect ../mission-control"
@@ -55,5 +58,11 @@ directory directly.
 **Cannot inspect the directory?** Check the path and your read permissions.
 A missing or unreadable directory makes the command fail.
 
-The output identifies possible tools. It tells you nothing about installed versions,
-available tasks or whether a build will pass.
+## What comes after inspection?
+
+The files give you a starting point. Check the project's own build guide
+for the versions to install and the commands to run.
+
+We plan to let you trace a build from the output you want back to the tasks
+it needs. Explore the [software factory roadmap](https://github.com/moonrockz/mission-control-suite/blob/main/kb/factory-roadmap.md)
+to see where that work fits.
