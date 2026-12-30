@@ -2,7 +2,6 @@
 
 **auto-mate** is an automation tool in the [Mission Control Suite](https://github.com/moonrockz/mission-control-suite).
 You can use it locally without a Mission Control installation, server or account.
-The repository and CLI still use the name `mc-factory`.
 
 **First working command.** `inspect` reports recognizable build files in one directory.
 You can try it on this repository or point it at a project written in another language.
@@ -16,7 +15,13 @@ sbt "run inspect ."
 ```
 
 Look for `build.sbt (sbt)` in the output. To check another project, replace the dot
-with its directory. See [Getting Started](docs/README.md) for examples and limits.
+with its directory. See [Getting Started](https://moonrockz.github.io/auto-mate/) for examples and limits.
+
+If you cloned the former `mc-factory` repository, update the remote in your existing checkout.
+
+```sh
+git remote set-url origin https://github.com/moonrockz/auto-mate.git
+```
 
 ## Contribute
 

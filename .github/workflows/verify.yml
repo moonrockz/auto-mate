@@ -31,6 +31,7 @@ jobs:
       - name: Test and inspect this checkout
         run: |
           sbt test
+          sbt "run inspect --help" | grep -F 'auto-mate inspect'
           sbt "run inspect ." | grep -F 'build.sbt (sbt)'
         shell: bash
       - name: Build and check the Laika site

@@ -6,9 +6,8 @@ Start by looking for familiar files in its top-level directory.
 
 ## Try the factory on itself
 
-Install JDK 25 and sbt 2.1.2. The repository and CLI still use the name
-[`mc-factory`](https://github.com/moonrockz/mc-factory). From a trusted
-checkout, run this command.
+Install JDK 25 and sbt 2.1.2. From a trusted checkout of
+[auto-mate](https://github.com/moonrockz/auto-mate), run this command.
 
 ```sh
 sbt "run inspect ."

@@ -7,7 +7,7 @@ import scala.util.Using
 
 class BuildFilesTest extends Test[Any]:
   private def inProject[A](test: Path => A): A =
-    val root = Files.createTempDirectory("mc-factory-")
+    val root = Files.createTempDirectory("auto-mate-")
     try test(root)
     finally
       Using.resource(Files.walk(root)) { paths =>

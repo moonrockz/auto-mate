@@ -5,7 +5,7 @@ import java.nio.file.{InvalidPathException, Path}
 import kyo.{Console, KyoCommand, Sync}
 
 object Main extends CommandsEntryPoint:
-  override def progName: String = "mc-factory"
+  override def progName: String = "auto-mate"
   override def description: String = "Inspect a project's build files without running its build."
   def commands: Seq[Command[?]] = Seq(Inspect)
 
@@ -31,4 +31,4 @@ object Main extends CommandsEntryPoint:
       case List(path) =>
         try BuildFiles.inspect(Path.of(path))
         catch case _: InvalidPathException => Left("Invalid directory path.")
-      case _ => Left("Usage: mc-factory inspect [DIRECTORY]")
+      case _ => Left(s"Usage: $progName ${Inspect.name} [DIRECTORY]")
