@@ -9,12 +9,17 @@ final case class RunFailure(message: String, status: Int = 1)
 object LocalRunner:
   private val marker = "AUTO_MATE_RUNNING"
 
+  private val envTool = Path.of("/usr/bin/env")
+
   def run(root: Path, plan: TaskPlan, args: List[String]): Either[RunFailure, Unit] =
     if sys.env.contains(marker) then Left(RunFailure("Recursive auto-mate run refused."))
     else
+      val scoped = plan.steps.filter(_.environment != TaskEnvironment.Inherit).map(_.name).toSet
       execute(root, plan, args) { (name, argv) =>
         val process = new ProcessBuilder(argv.asJava).directory(root.toFile).inheritIO()
         process.environment().put(marker, name)
+        // env resolves its child on PATH. Prefer the pinned tools over host installations.
+        if scoped(name) then process.environment().put("MISE_ACTIVATE_AGGRESSIVE", "1")
         System.err.println(s"Running $name")
         val child = process.start()
         try child.waitFor()
@@ -27,7 +32,14 @@ object LocalRunner:
 
   /** The migration report and executor use the same checks, without starting any tools. */
   private[factory] def prepare(root: Path, task: Task): Either[String, List[List[String]]] =
-    def invocation(command: Action.Script | Action.Application): Either[String, List[String]] =
+    val prefix = task.environment match
+      case TaskEnvironment.Inherit                  => List("mise", "exec", "--")
+      case TaskEnvironment.DisableOpenSpecTelemetry =>
+        if !Files.isExecutable(envTool) then return Left("Task environment needs /usr/bin/env.")
+        // Apply the task setting after mise has loaded the project environment.
+        List("mise", "exec", "--", envTool.toString, "OPENSPEC_TELEMETRY=0")
+
+    def invocation(command: Invocation): Either[String, List[String]] =
       command match
         case Action.Script(path, arguments) =>
           val file = root.resolve(path)
@@ -36,7 +48,17 @@ object LocalRunner:
               LinkOption.NOFOLLOW_LINKS
             )
           then Left(s"Expected a regular project script at $path.")
-          else Right(List("mise", "exec", "--", "moonx", path) ++ arguments)
+          else Right(prefix ++ List("moonx", path) ++ arguments)
+        case Action.OpenSpecValidate =>
+          Right(prefix ++ List("openspec", "validate", "--all", "--strict"))
+        case Action.MoonTest(path, backend) =>
+          val folder = root.resolve(path)
+          if Files.isSymbolicLink(folder.getParent) || !Files.isDirectory(
+              folder,
+              LinkOption.NOFOLLOW_LINKS
+            )
+          then Left(s"Expected a test directory at $path.")
+          else Right(prefix ++ List("moon", "test", path, "--deny-warn", "--target", backend))
         case Action.Application(path, arguments) =>
           val folder = root.resolve(path)
           if Files.isSymbolicLink(folder.getParent) || !Files.isDirectory(
@@ -44,7 +66,7 @@ object LocalRunner:
               LinkOption.NOFOLLOW_LINKS
             )
           then Left(s"Expected a project directory at $path.")
-          else Right(List("mise", "exec", "--", "moon", "run", "-q", path) ++ arguments)
+          else Right(prefix ++ List("moon", "run", "-q", path) ++ arguments)
 
     task.action match
       case Action.Group               => Right(Nil)
@@ -58,7 +80,7 @@ object LocalRunner:
             yield argv :: done
           }
           .map(_.reverse)
-      case command: (Action.Script | Action.Application) => invocation(command).map(List(_))
+      case command: Invocation => invocation(command).map(List(_))
 
   private[factory] def execute(root: Path, plan: TaskPlan, args: List[String])(
       launch: (String, List[String]) => Int

@@ -101,11 +101,23 @@ The planner reads literal task names and dependency lists. It cannot see
 commands inside scripts, file tasks or the full set of inherited mise settings.
 Resolve conflicting project files or local task overrides with mise.
 
-**Preview only?** The runner supports simple `moonx scripts/NAME.mbtx` and
-`moon run -q apps/NAME` commands with literal arguments, ordered arrays of those
-commands and dependency groups. Pass extra arguments only to a single command.
-Shell expressions and task-specific settings such as `tools` or `env` need mise.
-If any selected step needs those features, auto-mate stops before starting the first step. Use `mise run TASK` directly.
+### Which commands can I run?
+
+The runner recognizes these literal commands, ordered lists of them and
+dependency groups. Pass extra arguments only to a single command.
+
+| Command form | What it runs |
+| --- | --- |
+| `moonx scripts/NAME.mbtx` | A project script with optional literal arguments |
+| `moon run -q apps/NAME` | A MoonBit application with optional literal arguments |
+| `openspec validate --all --strict` | Strict validation of the project's changes and specifications |
+| `moon test tests/NAME --deny-warn --target BACKEND` | A test directory on `js`, `native`, `wasm` or `wasm-gc` |
+
+**Preview only?** Shell expressions, task-specific tools and most environment
+settings still require `mise run TASK`. The runner accepts one task setting,
+`OPENSPEC_TELEMETRY = "0"`, on hosts with an executable `/usr/bin/env`.
+If any selected step needs unsupported features, auto-mate stops before
+starting the first step.
 
 A failed command stops the run and returns its exit code. There’s no automatic
 retry. Nested `auto-mate run` calls are blocked to prevent forwarding loops.

@@ -2,27 +2,46 @@ package moonrockz.factory
 
 import scala.collection.mutable
 
+type Invocation = Action.Script | Action.Application | Action.OpenSpecValidate.type |
+  Action.MoonTest
+
 enum Action:
   case Script(path: String, args: List[String])
   case Application(path: String, args: List[String])
-  case Sequence(commands: List[Action.Script | Action.Application])
+  case OpenSpecValidate
+  case MoonTest(path: String, backend: String)
+  case Sequence(commands: List[Invocation])
   case Group
   case Unsupported(reason: String)
 
   def preview: String = this match
     case Action.Script(path, args)      => ("moonx" :: path :: args).mkString(" ")
     case Action.Application(path, args) => ("moon run -q" :: path :: args).mkString(" ")
+    case Action.OpenSpecValidate        => "openspec validate --all --strict"
+    case Action.MoonTest(path, backend) => s"moon test $path --deny-warn --target $backend"
     case Action.Sequence(commands)      => commands.map(_.preview).mkString("\n  then ")
     case Action.Group                   => "group"
     case Action.Unsupported(reason)     => s"preview only ($reason)"
 
-final case class Task(name: String, depends: List[String], waitFor: List[String], action: Action)
+enum TaskEnvironment:
+  case Inherit, DisableOpenSpecTelemetry
+
+final case class Task(
+    name: String,
+    depends: List[String],
+    waitFor: List[String],
+    action: Action,
+    environment: TaskEnvironment = TaskEnvironment.Inherit
+)
 
 final case class TaskPlan private (steps: List[Task]):
   def preview: String =
     val selected = steps.iterator.map(_.name).toSet
     val lines = steps.flatMap { task =>
-      List(s"${task.name}  ${task.action.preview}") ++
+      val settings = task.environment match
+        case TaskEnvironment.Inherit                  => Nil
+        case TaskEnvironment.DisableOpenSpecTelemetry => List("  env OPENSPEC_TELEMETRY=0")
+      List(s"${task.name}  ${task.action.preview}") ++ settings ++
         task.depends.map(name => s"  depends on $name") ++
         task.waitFor.map { name =>
           val state = if selected(name) then "selected" else "not selected"
