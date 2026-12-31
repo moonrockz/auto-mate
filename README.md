@@ -3,19 +3,32 @@
 **auto-mate** is an automation tool in the [Mission Control Suite](https://github.com/moonrockz/mission-control-suite).
 You can use it locally without a Mission Control installation, server or account.
 
-**First working command.** `inspect` reports recognizable build files in one directory.
-You can try it on this repository or point it at a project written in another language.
-
 ## Try it
 
-With JDK 25 and sbt 2.1.2, run this command from a trusted checkout.
+Use JDK 25 and sbt 2.1.2 in a trusted auto-mate checkout. On macOS or Linux,
+stage the CLI once and add it to your current shell.
 
 ```sh
-sbt "run inspect ."
+sbt stage
+export PATH="$PWD/target/auto-mate:$PATH"
+auto-mate inspect .
 ```
 
-Look for `build.sbt (sbt)` in the output. To check another project, replace the dot
-with its directory. See [Getting Started](https://moonrockz.github.io/auto-mate/) for examples and limits.
+Look for `build.sbt (sbt)`. You can also use
+`java -jar target/auto-mate/auto-mate.jar inspect .` on any platform.
+
+If [Mission Control](https://github.com/moonrockz/mission-control) is next
+door, preview its web asset check without installing MoonBit or starting mise.
+
+```sh
+auto-mate tasks ../mission-control
+auto-mate plan validate:web-assets ../mission-control
+```
+
+Ready to run it? In a **trusted** checkout with its mise tools installed,
+`auto-mate run validate:web-assets ../mission-control` checks for stale assets.
+See [Getting Started](docs/README.md) for the repair step and supported tasks.
+Read the [published guide](https://moonrockz.github.io/auto-mate/).
 
 If you cloned the former `mc-factory` repository, update the remote in your existing checkout.
 
@@ -36,10 +49,9 @@ icons, see the [brand guide](brand/README.md).
 
 ## Direction
 
-Our first planned use of auto-mate is a software factory. Once you know which
-build tools a project uses, the next question is which tasks you can run and
-what they depend on. Task execution, verification reuse and release promotion
-are still design work.
+The first software factory workflow reads a project's mise task declarations
+and runs supported MoonBit commands locally. Verification reuse and release
+promotion are still design work.
 See the suite's [factory design](https://github.com/moonrockz/mission-control-suite/blob/main/kb/designs/factory.md)
 and [roadmap](https://github.com/moonrockz/mission-control-suite/blob/main/kb/factory-roadmap.md).
 

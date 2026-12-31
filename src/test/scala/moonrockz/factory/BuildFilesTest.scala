@@ -1,18 +1,10 @@
 package moonrockz.factory
 
-import java.nio.file.{Files, Path}
+import java.nio.file.Files
 import kyo.test.*
-import scala.jdk.CollectionConverters.*
-import scala.util.Using
+import TestProject.inProject
 
 class BuildFilesTest extends Test[Any]:
-  private def inProject[A](test: Path => A): A =
-    val root = Files.createTempDirectory("auto-mate-")
-    try test(root)
-    finally
-      Using.resource(Files.walk(root)) { paths =>
-        paths.iterator().asScala.toList.reverse.foreach(Files.delete)
-      }
 
   "reports mixed builds in a stable order without parsing their contents" in {
     inProject { root =>

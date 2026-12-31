@@ -34,6 +34,33 @@ jobs:
           sbt "run inspect --help" | grep -F 'auto-mate inspect'
           sbt "run inspect ." | grep -F 'build.sbt (sbt)'
         shell: bash
+      - name: Verify staged task commands with a stand-in for mise
+        shell: bash
+        run: |
+          sbt stage
+          export PATH="$PWD/target/auto-mate:$PATH"
+          project="$(mktemp -d)/test project"
+          mkdir -p "$project/scripts" "$project/bin"
+          cd "$project"
+          printf '%s\n' '[tasks."validate:web-assets"]' 'wait_for = ["other"]' 'run = "moonx scripts/web-assets.mbtx --check"' > mise.toml
+          touch scripts/web-assets.mbtx
+          cat > bin/mise <<'EOF'
+          #!/bin/sh
+          echo "$AUTO_MATE_RUNNING" >> calls
+          printf '%s\n' "$@"
+          exit 17
+          EOF
+          chmod +x bin/mise
+          export PATH="$PWD/bin:$PATH"
+          auto-mate tasks | grep -F 'validate:web-assets'
+          auto-mate plan validate:web-assets | grep -F 'Selected: 1. Executed: 0.'
+          test ! -e calls
+          code=0
+          auto-mate run validate:web-assets -- 'two words' --json > args || code=$?
+          test "$code" = 17
+          printf '%s\n' exec -- moonx scripts/web-assets.mbtx --check 'two words' --json | diff - args
+          if AUTO_MATE_RUNNING=parent auto-mate run validate:web-assets; then exit 1; fi
+          printf '%s\n' validate:web-assets | diff - calls
       - name: Build and check the Laika site
         run: |
           sbt laikaSite
