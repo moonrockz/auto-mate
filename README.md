@@ -28,7 +28,9 @@ auto-mate plan validate:web-assets ../mission-control
 Ready to run it? In a **trusted** checkout with its mise tools installed,
 `auto-mate run validate:web-assets ../mission-control` checks for stale assets.
 See [Getting Started](docs/README.md) for the repair step and supported tasks.
-Read the [published guide](https://moonrockz.github.io/auto-mate/).
+Use the [factory migration guide](docs/migration.md) to see which checks
+have been compared and which responsibilities stay with Mission Control.
+The [published guide](https://moonrockz.github.io/auto-mate/) follows main.
 
 If you cloned the former `mc-factory` repository, update the remote in your existing checkout.
 

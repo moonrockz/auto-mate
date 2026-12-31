@@ -25,41 +25,63 @@ object LocalRunner:
             130
       }
 
-  /** Refuse the entire plan before starting a process if any step needs mise task semantics. */
-  private[factory] def execute(root: Path, plan: TaskPlan, args: List[String])(
-      launch: (String, List[String]) => Int
-  ): Either[RunFailure, Unit] =
-    val target = plan.steps.last
-    if args.nonEmpty && target.action == Action.Group then
-      return Left(RunFailure("Cannot pass arguments to a task group."))
-    val commands = List.newBuilder[(String, List[String])]
-    val steps = plan.steps.iterator
-    while steps.hasNext do
-      val task = steps.next()
-      val extra = if task == target then args else Nil
-      val prefix = List("mise", "exec", "--")
-      task.action match
-        case Action.Group               => ()
-        case Action.Unsupported(reason) =>
-          return Left(
-            RunFailure(s"Cannot run ${task.name} ($reason). Use mise run ${target.name}.")
-          )
+  /** The migration report and executor use the same checks, without starting any tools. */
+  private[factory] def prepare(root: Path, task: Task): Either[String, List[List[String]]] =
+    def invocation(command: Action.Script | Action.Application): Either[String, List[String]] =
+      command match
         case Action.Script(path, arguments) =>
           val file = root.resolve(path)
           if Files.isSymbolicLink(file.getParent) || !Files.isRegularFile(
               file,
               LinkOption.NOFOLLOW_LINKS
             )
-          then return Left(RunFailure(s"Expected a regular project script at $path."))
-          commands += task.name -> (prefix ++ List("moonx", path) ++ arguments ++ extra)
+          then Left(s"Expected a regular project script at $path.")
+          else Right(List("mise", "exec", "--", "moonx", path) ++ arguments)
         case Action.Application(path, arguments) =>
           val folder = root.resolve(path)
           if Files.isSymbolicLink(folder.getParent) || !Files.isDirectory(
               folder,
               LinkOption.NOFOLLOW_LINKS
             )
-          then return Left(RunFailure(s"Expected a project directory at $path."))
-          commands += task.name -> (prefix ++ List("moon", "run", "-q", path) ++ arguments ++ extra)
+          then Left(s"Expected a project directory at $path.")
+          else Right(List("mise", "exec", "--", "moon", "run", "-q", path) ++ arguments)
+
+    task.action match
+      case Action.Group               => Right(Nil)
+      case Action.Unsupported(reason) => Left(reason)
+      case Action.Sequence(commands)  =>
+        commands
+          .foldLeft[Either[String, List[List[String]]]](Right(Nil)) { (acc, command) =>
+            for
+              done <- acc
+              argv <- invocation(command)
+            yield argv :: done
+          }
+          .map(_.reverse)
+      case command: (Action.Script | Action.Application) => invocation(command).map(List(_))
+
+  private[factory] def execute(root: Path, plan: TaskPlan, args: List[String])(
+      launch: (String, List[String]) => Int
+  ): Either[RunFailure, Unit] =
+    val target = plan.steps.last
+    if args.nonEmpty then
+      target.action match
+        case Action.Group | Action.Sequence(_) =>
+          return Left(RunFailure("Extra arguments require a single command."))
+        case _ => ()
+    val commands = List.newBuilder[(String, List[String])]
+    val steps = plan.steps.iterator
+    while steps.hasNext do
+      val task = steps.next()
+      val extra = if task == target then args else Nil
+      prepare(root, task) match
+        case Left(reason) =>
+          return Left(
+            RunFailure(
+              s"Cannot run ${task.name} ($reason). Check the project or use mise run ${target.name}."
+            )
+          )
+        case Right(calls) => calls.foreach(argv => commands += task.name -> (argv ++ extra))
 
     val pending = commands.result().iterator
     while pending.hasNext do

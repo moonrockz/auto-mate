@@ -80,12 +80,19 @@ For example, read a summary of the local factory ledger as JSON.
 auto-mate run factory:health -- --storage local --json
 ```
 
+## Can I move a workflow?
+
+Run `auto-mate migration` to find tasks blocked by their own settings or
+a prerequisite. The [factory migration guide](migration.md) shows how to
+compare real checks and ledger reports before changing an entry point.
+
 ## What can I run?
 
 | Command | Scope |
 | --- | --- |
 | `inspect [DIRECTORY]` | Looks for top-level build files for sbt, Zig, MoonBit and Node.js. |
 | `tasks [DIRECTORY]` | Lists static task declarations from one project file. |
+| `migration [DIRECTORY]` | Checks declared task graphs and local paths without running any task. |
 | `plan TASK [DIRECTORY]` | Shows prerequisites, ordering and any steps that require mise’s task runner. |
 | `run TASK [DIRECTORY]` | Runs selected steps once, in order, using `mise exec` for the project environment. |
 
@@ -95,10 +102,10 @@ commands inside scripts, file tasks or the full set of inherited mise settings.
 Resolve conflicting project files or local task overrides with mise.
 
 **Preview only?** The runner supports simple `moonx scripts/NAME.mbtx` and
-`moon run -q apps/NAME` commands with literal arguments, plus dependency
-groups. Shell expressions, command arrays and task-specific settings such
-as `tools` or `env` need mise. If any selected step needs those features,
-auto-mate stops before starting the first step. Use `mise run TASK` directly.
+`moon run -q apps/NAME` commands with literal arguments, ordered arrays of those
+commands and dependency groups. Pass extra arguments only to a single command.
+Shell expressions and task-specific settings such as `tools` or `env` need mise.
+If any selected step needs those features, auto-mate stops before starting the first step. Use `mise run TASK` directly.
 
 A failed command stops the run and returns its exit code. There’s no automatic
 retry. Nested `auto-mate run` calls are blocked to prevent forwarding loops.

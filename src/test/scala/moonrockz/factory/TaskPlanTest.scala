@@ -56,7 +56,7 @@ class TaskPlanTest extends Test[Any]:
   "lists unsupported tasks without interpreting shell syntax or task settings" in {
     val text = """[tasks]
       |"tool.v1" = "moonx scripts/test.mbtx && echo surprise"
-      |array = {run=["moonx scripts/test.mbtx"]}
+      |array = {run=["moonx scripts/test.mbtx", "echo surprise"]}
       |template = {run="moonx scripts/test.mbtx {{env}}"}
       |custom = {run="moonx scripts/test.mbtx", tools={uv="0.13"}}
       |"""

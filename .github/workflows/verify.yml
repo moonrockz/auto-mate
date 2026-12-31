@@ -54,6 +54,8 @@ jobs:
           export PATH="$PWD/bin:$PATH"
           auto-mate tasks | grep -F 'validate:web-assets'
           auto-mate plan validate:web-assets | grep -F 'Selected: 1. Executed: 0.'
+          auto-mate migration --require validate:web-assets | grep -F 'Candidates: 1. Blocked: 0. Executed: 0.'
+          if auto-mate migration --require validate:web-assets --require removed; then exit 1; fi
           test ! -e calls
           code=0
           auto-mate run validate:web-assets -- 'two words' --json > args || code=$?

@@ -1,0 +1,114 @@
+# Move a Mission Control workflow to auto-mate
+
+Start with a check you already run. For example, you want to verify that
+the shared factory skills in the test project still match the tools CLI.
+Keep the original command available while you compare the two routes.
+
+## Find a candidate
+
+[Stage auto-mate](README.md) and change to the MoonBit Mission Control
+checkout. You can inspect the project before trusting it to run commands.
+
+```sh
+auto-mate migration --require factory:bundle:check --require validate:factory
+auto-mate plan factory:bundle:check
+```
+
+The report checks each task, its selected prerequisites and the paths to
+their scripts or apps. A `wait_for` entry only affects order if both tasks
+are selected. No tool or task runs during this inspection.
+
+- **Candidate** means auto-mate can prepare the declared commands. You
+  still need to check tool availability, required arguments, nested scripts,
+  permissions, exit codes and outputs.
+- **Blocked** means the plan has a problem or needs a feature the local
+  runner cannot handle. Look for the prerequisite named after `via`.
+- **Guard a migration** by repeating `--require TASK` for each entry point
+  you rely on. A missing or blocked requirement exits 1. An inventory alone
+  can succeed with blocked tasks. An unreadable configuration fails either way.
+
+Keep mise installed. Even candidates use `mise exec` for the project
+environment. A script such as `ci-local.mbtx` can also call `mise run`
+internally. The report reads declarations and checks paths. It does not
+inspect script bodies or determine whether a release is safe to publish.
+
+## Compare the skills check
+
+In a trusted checkout with the pinned tools installed, run both commands.
+
+```sh
+mise run factory:bundle:check
+auto-mate run factory:bundle:check
+```
+
+Look for `factory snapshot: OK` from both. This checks the repository’s
+**fixture**. Installing skills in another project is a separate operation.
+
+For a repeatable trial, return to the auto-mate checkout. Use Bash, Git,
+Python 3 and a trusted local Mission Control clone containing the tested
+revision. The script builds and runs project code in a temporary clone,
+removes its Git remote and uses a disposable local ledger.
+
+```sh
+tests/mission-control.sh ../mission-control a015fac2f6c16783c28228e313d78d1080a57e0c
+```
+
+The trial runs the five baseline checks at that revision and tests a missing
+draft. It introduces drift in a skill and a schema, checks the failure
+statuses and compares the ledger and convergence reports byte for byte.
+Supply another trusted revision to check for regressions before switching.
+
+## What the factory already does
+
+Use [Mission Control’s factory map](https://github.com/moonrockz/mission-control/blob/a015fac2f6c16783c28228e313d78d1080a57e0c/SOFTWARE_FACTORY.md)
+as the inventory. The table covers the MoonBit checkout at that revision.
+**Compared** applies only to the behavior named in each row. Mission Control
+still implements the tools and checks behind the commands.
+
+The report identified **93 candidates and 14 blocked tasks** out of 107.
+For example, `openspec:check` now runs both bundle checks in sequence.
+The separate `validate:openspec` task needs a task-specific environment
+and two more command forms. That also blocks its parent, `validate`.
+
+### Local checks and shared files
+
+| Workflow | Current route and evidence | Before changing the default |
+| --- | --- | --- |
+| Check embedded assets and build the web UI | **Compared** stale and current SVG checks, regeneration and byte-identical bundle, icon, SVG and CSS outputs. | Compare the host preview and standalone plan. Prove one invocation, failure propagation and rollback through a real forwarder. |
+| Run baseline checks and trial drafts | **Compared** `validate:factory` and a missing draft. A separate `checks -- draft no-timing-gates` trial reported the same five findings and exit 1 with both runners. | Keep draft findings separate from the baseline. Preserve review for promotion, replacement and rollback. |
+| Install skills, agent wrappers and profiles | **Compared** clean and edited `factory:bundle:check` fixtures. Keep `mission-control-tools factory install` for consumers. | Compare fresh installs, upgrades, edited files, lock drift and custom profiles. Preserve project-owned local rules. |
+| Check OpenSpec schemas | **Compared** both `openspec:check` commands and first-schema failure. Keep setup and upgrades under the existing process. | Verify install and upgrade behavior separately. Keep OpenSpec optional for other projects. |
+
+### Evidence and storage
+
+| Workflow | Current route and evidence | Before changing the default |
+| --- | --- | --- |
+| Track situations, reviews and evidence | **Compared** opening a local change with mise, recording evidence through auto-mate and reading identical brief, summary and health JSON. | Test findings, retry limits, exceptions and replay. Keep the existing event log and its storage adapters. |
+| Check convergence | **Compared** `factory -- converge --base HEAD~1 --json` on one commit. | Exercise exceeded budgets and differing base revisions. The delivery manager still decides how to proceed. |
+| Synchronize or migrate storage | Keep branch, journal, in-tree, sync and migration operations with [the tools CLI](https://github.com/moonrockz/mission-control/tree/a015fac2f6c16783c28228e313d78d1080a57e0c/apps/tools). | Prove idempotence, recovery, native journal support and authority to write before redirecting shared state. |
+| Share standards and track ports | Keep standards sources, locks, package verification and `port status` / `port check` with the tools CLI. | Compare offline installs, drift detection and source revision checks in a consumer project. |
+
+### Project rules and delivery
+
+| Workflow | Current route and evidence | Before changing the default |
+| --- | --- | --- |
+| Guide people and agents | Keep the dictionary, KB, skills, language profiles, local rules, reviews, performance and UX audits, documentation scoring and feedback in Mission Control. | Map command roles in each profile. Preserve independent reviews, evidence and named decision makers. |
+| Plan and land work | Keep journey milestones, work tracking, standard and campaign flows, spikes, verification modes, hooks and landing checks in Mission Control. | Compare required coverage and failure behavior for each gate before changing hooks or branch rules. |
+| Build, lint and test | Keep existing entry points. The full `validate` group still needs `validate:openspec`. Browser, guest kit, Rego and tutorial tasks need task-specific tools. | Verify native, Wasm, Wasm GC and JS independently. Preserve browser engines, launch, smoke, property and acceptance coverage. |
+| Run CI and measure delivery | Keep local CI levels, scope selection, pass records, metrics, runner budgets and `ci-ok` with the existing workflows. | Compare selected jobs, skipped work, trust and stale results on the same revision. |
+| Package and release | Keep versioning, site and binary builds, channel manifests, signatures, provenance, smoke checks, waivers and publication on the existing routes. | Compare dry runs by platform. Retain manual Stable promotion and verify artifact identity before any real switch. |
+
+## Switch one entry point
+
+1. Record the revision, tool versions, inputs and expected writes. Compare
+   both success and failure in isolated copies for any task that writes files.
+2. Switch one caller after the comparison passes. Keep the original
+   implementation available for rollback. A mise task that simply calls
+   back into its own imported definition would form a loop.
+3. If the new route fails, stop. Restore the previous route explicitly
+   before the next attempt. Avoid automatic retries of a task that may
+   already have changed files or published an artifact.
+
+The [suite coverage register](https://github.com/moonrockz/mission-control-suite/blob/main/kb/factory-coverage.md)
+tracks wider design goals. Repeat these checks for each implementation.
+The MoonBit results do not establish Scala or Blood parity.
