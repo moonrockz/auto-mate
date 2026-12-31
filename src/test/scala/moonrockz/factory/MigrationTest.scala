@@ -25,7 +25,7 @@ class MigrationTest extends Test[Any]:
           |[tasks.nested]
           |depends = ["extension:kits", "validate:openspec"]
           |[tasks."extension:kits"]
-          |tools = { scala = "3" }
+          |tools = { scala = "latest" }
           |run = "moonx scripts/kits.mbtx"
           |[tasks."validate:openspec"]
           |env = { OTHER_SETTING = "0" }

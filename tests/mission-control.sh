@@ -29,7 +29,37 @@ mise trust .config/mise/config.toml
 "$cli" migration --require checks --require validate:factory --require factory \
   --require factory:bundle:check --require openspec:check --require factory:brief \
   --require factory:summary --require factory:health --require validate:web-assets \
-  --require validate:openspec --require validate
+  --require validate:openspec --require validate \
+  --require list-tasks --require lint:yaml --require rdf:tests:sync --require rego:engine \
+  --require build:glibc --require test:native-zig --require test:browser --require test:rego-wasm \
+  --require extension:kits --require test:extension-kits --require test:scala-consumer --require test:tutorials
+
+mise run list-tasks > "$scratch/mise.tasks"
+"$cli" run list-tasks > "$scratch/auto.tasks"
+cmp "$scratch/mise.tasks" "$scratch/auto.tasks"
+mise run lint:yaml
+"$cli" run lint:yaml
+mise run rego:engine
+engine=_build/rego-engine/rego-engine.wasm
+mv "$engine" "$scratch/mise.wasm"
+"$cli" run rego:engine
+cmp "$scratch/mise.wasm" "$engine"
+echo "Matched task listings and Rego engine bytes"
+
+# Exercise argument forwarding without fetching new RDF data or building native targets.
+for task in rdf:tests:sync build:glibc test:native-zig; do
+  old=0 new=0
+  mise run "$task" -- --invalid > "$scratch/mise.log" 2>&1 || old=$?
+  "$cli" run "$task" -- --invalid > "$scratch/auto.log" 2>&1 || new=$?
+  for log in "$scratch/mise.log" "$scratch/auto.log"; do
+    if [[ $old != 2 || $new != 2 ]] || ! grep -Fq "Usage: mise run $task" "$log" ||
+        { [[ $task == rdf:tests:sync ]] && ! grep -Fq 'embedded.generated.mbt is up to date' "$log"; }; then
+      cat "$scratch/mise.log" "$scratch/auto.log" >&2
+      exit 1
+    fi
+  done
+  echo "Matched usage failure for $task"
+done
 
 # Compare successful checks and deliberately introduce drift only in the scratch copy.
 compare_failure() {

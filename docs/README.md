@@ -112,12 +112,43 @@ dependency groups. Pass extra arguments only to a single command.
 | `moon run -q apps/NAME` | A MoonBit application with optional literal arguments |
 | `openspec validate --all --strict` | Strict validation of the project's changes and specifications |
 | `moon test tests/NAME --deny-warn --target BACKEND` | A test directory on `js`, `native`, `wasm` or `wasm-gc` |
+| `moonx moonrockz/zig-cross@VERSION exec TARGET -- moonx scripts/NAME.mbtx` | A project script under Zig for `host` or `linux-x64` |
 
-**Preview only?** Shell expressions, task-specific tools and most environment
-settings still require `mise run TASK`. The runner accepts one task setting,
-`OPENSPEC_TELEMETRY = "0"`, on hosts with an executable `/usr/bin/env`.
-If any selected step needs unsupported features, auto-mate stops before
-starting the first step.
+A standalone `mise tasks` declaration such as `list-tasks` runs mise’s own
+listing. It accepts no extra arguments. Use `auto-mate tasks` to inspect
+declarations without starting mise.
 
-A failed command stops the run and returns its exit code. There’s no automatic
-retry. Nested `auto-mate run` calls are blocked to prevent forwarding loops.
+### What else will run?
+
+**Check the tools.** Try `auto-mate plan lint:yaml` in Mission Control.
+These versions apply to this task alone.
+
+```text
+lint:yaml  moonx scripts/lint-yaml.mbtx
+  tool uv@0.13.10
+  tool yamllint@1.38.0
+Selected: 1. Executed: 0.
+```
+
+**Look for follow-up work.** Run `auto-mate plan rdf:tests:sync` to see
+why a failed sync can still update a file. Mise declares
+`rdf:tests:embed` as a follow-up using `depends_post`. Auto-mate checks
+both scripts before starting. It runs the follow-up even after a nonzero
+exit and returns the first failure code. Only the sync gets your arguments.
+
+### When should I keep using mise?
+
+Use `mise run` for shell expressions,
+templates, floating tool requests like `latest`, and nested or multiple
+follow-ups. Auto-mate supports one follow-up between two tasks without
+other dependencies or ordering rules.
+
+For tool versions, use literal numbers such as `0.13.10` or a vendor
+version like `microsoft-25.0.5.1`. The runner recognizes plain tool names,
+unscoped npm packages and GitHub releases with an optional `version_prefix`.
+The only supported task environment override is `OPENSPEC_TELEMETRY = "0"`
+on hosts with an executable `/usr/bin/env`.
+
+Unsupported steps stop the plan before the first command starts. A failed
+command stops its sequence. Auto-mate never retries automatically and
+blocks nested `auto-mate run` calls to prevent forwarding loops.

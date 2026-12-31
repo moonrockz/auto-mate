@@ -58,7 +58,7 @@ class TaskPlanTest extends Test[Any]:
       |"tool.v1" = "moonx scripts/test.mbtx && echo surprise"
       |array = {run=["moonx scripts/test.mbtx", "echo surprise"]}
       |template = {run="moonx scripts/test.mbtx {{env}}"}
-      |custom = {run="moonx scripts/test.mbtx", tools={uv="0.13"}}
+      |custom = {run="moonx scripts/test.mbtx", tools={uv="latest"}}
       |"""
     val tasks = MiseTasks.parse("mise.toml", text.stripMargin).toOption.get
     assert(tasks.listing.linesIterator.drop(1).forall(_.contains("preview only")))

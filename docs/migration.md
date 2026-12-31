@@ -27,10 +27,11 @@ are selected. No tool or task runs during this inspection.
   you rely on. A missing or blocked requirement exits 1. An inventory alone
   can succeed with blocked tasks. An unreadable configuration fails either way.
 
-Keep mise installed. Even candidates use `mise exec` for the project
-environment. A script such as `ci-local.mbtx` can also call `mise run`
-internally. The report reads declarations and checks paths. It does not
-inspect script bodies or determine whether a release is safe to publish.
+Keep mise installed. Auto-mate uses `mise exec` for the project environment
+and delegates the live task listing to `mise tasks`. A script such as
+`ci-local.mbtx` can also call `mise run` internally. The report checks
+declarations and paths. It cannot inspect script bodies or determine
+whether a release is safe to publish.
 
 ## Compare the skills check
 
@@ -66,9 +67,11 @@ as the inventory. The table covers the MoonBit checkout at that revision.
 **Compared** applies only to the behavior named in each row. Mission Control
 still implements the tools and checks behind the commands.
 
-The macOS trial identified **95 candidates and 12 blocked tasks** out of
-107. To try the full validation group from a trusted Mission Control checkout,
-run these commands.
+On macOS, **all 107 tasks passed the static checks**. The report tells
+you which commands auto-mate can prepare. It cannot tell you whether
+those commands work on your machine.
+
+Try the full validation group in a trusted Mission Control checkout.
 
 ```sh
 auto-mate migration --require validate
@@ -85,8 +88,30 @@ independent steps concurrently.
 **Environment and tools.** The OpenSpec task sets `OPENSPEC_TELEMETRY=0`
 for both commands. Auto-mate applies it through `/usr/bin/env` after mise
 loads the project environment. It sets `MISE_ACTIVATE_AGGRESSIVE=1` for
-those processes to put the pinned tools first on the search path. If
+those processes and tasks with tool versions to put the requested tools first. If
 `/usr/bin/env` is unavailable, continue using `mise run validate`.
+
+### What cleared the last 12 blockers?
+
+The trial checks that all 12 entry points remain candidates. Here’s what
+it actually runs in the temporary checkout.
+
+| Declarations | What the trial checks |
+| --- | --- |
+| Eight tasks request their own tools | Both runners pass `lint:yaml` and build byte-identical Wasm with `rego:engine`. Six more tasks use these settings for browsers, Rego SDKs, guest kits, Scala and tutorials. |
+| `list-tasks` | The live task listings match byte for byte. |
+| `rdf:tests:sync` | Invalid arguments return 2. Both runners still check the embedded RDF files. The trial never requests new upstream data. |
+| `build:glibc` and `test:native-zig` | Both Zig wrappers reach the intended script and return 2 for invalid arguments. Check your toolchain before a full build. |
+
+For example, preview the tools and try the linter before switching a hook.
+
+```sh
+auto-mate plan lint:yaml
+auto-mate run lint:yaml
+```
+
+Look for `YAML lint complete`. If the tool versions are missing, check
+your mise installation before retrying.
 
 ### Local checks and shared files
 
@@ -112,7 +137,7 @@ those processes to put the pinned tools first on the search path. If
 | --- | --- | --- |
 | Guide people and agents | Keep the dictionary, KB, skills, language profiles, local rules, reviews, performance and UX audits, documentation scoring and feedback in Mission Control. | Map command roles in each profile. Preserve independent reviews, evidence and named decision makers. |
 | Plan and land work | Keep journey milestones, work tracking, standard and campaign flows, spikes, verification modes, hooks and landing checks in Mission Control. | Compare required coverage and failure behavior for each gate before changing hooks or branch rules. |
-| Build, lint and test | **Compared** the full `validate` group on macOS. Browser, guest kit, Rego and tutorial tasks still need task-specific tools. | Verify native, Wasm, Wasm GC and JS independently. Preserve browser engines, launch, smoke, property and acceptance coverage. |
+| Build, lint and test | **Compared** the full `validate` group on macOS. Tool requests are visible in each plan. | Verify native, Wasm, Wasm GC and JS independently. Preserve browser engines, launch, smoke, property and acceptance coverage. |
 | Run CI and measure delivery | Keep local CI levels, scope selection, pass records, metrics, runner budgets and `ci-ok` with the existing workflows. | Compare selected jobs, skipped work, trust and stale results on the same revision. |
 | Package and release | Keep versioning, site and binary builds, channel manifests, signatures, provenance, smoke checks, waivers and publication on the existing routes. | Compare dry runs by platform. Retain manual Stable promotion and verify artifact identity before any real switch. |
 
