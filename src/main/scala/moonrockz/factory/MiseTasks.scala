@@ -94,16 +94,24 @@ object MiseTasks:
         if names.size == entries.size then Right(names.distinct) else error
       case _ => error
 
-  // Recognize complete argv shapes. Shell expansion, templates and multi-step scripts stay with mise.
+  // Recognize complete argv shapes. Shell expansion and templates stay with mise.
   private val script = """moonx[ \t]+scripts/[a-zA-Z0-9_-]+\.mbtx(?:[ \t]+[a-zA-Z0-9_./:-]+)*""".r
   private val app = """moon run -q apps/[a-zA-Z0-9_-]+(?:[ \t]+[a-zA-Z0-9_./:-]+)*""".r
 
   private def command(value: Any, hasDeps: Boolean): Action = value match
-    case null if hasDeps                => Action.Group
+    case null if hasDeps  => Action.Group
+    case array: TomlArray =>
+      val entries = array.toList.asScala.toList
+      val commands = entries.flatMap(literal)
+      if commands.nonEmpty && commands.size == entries.size then Action.Sequence(commands)
+      else Action.Unsupported("unsupported command sequence")
+    case other => literal(other).getOrElse(Action.Unsupported("requires mise run"))
+
+  private def literal(value: Any): Option[Action.Script | Action.Application] = value match
     case s: String if script.matches(s) =>
       val parts = s.split("[ \t]+").toList
-      Action.Script(parts(1), parts.drop(2))
+      Some(Action.Script(parts(1), parts.drop(2)))
     case s: String if app.matches(s) =>
       val parts = s.split("[ \t]+").toList
-      Action.Application(parts(3), parts.drop(4))
-    case _ => Action.Unsupported("requires mise run")
+      Some(Action.Application(parts(3), parts.drop(4)))
+    case _ => None

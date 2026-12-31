@@ -7,7 +7,7 @@ import kyo.{Console, KyoCommand, Sync}
 object Main extends CommandsEntryPoint:
   override def progName: String = "auto-mate"
   override def description: String = "Inspect projects, preview dependencies and run local tasks."
-  def commands: Seq[Command[?]] = Seq(Inspect, Tasks, Plan, Run)
+  def commands: Seq[Command[?]] = Seq(Inspect, Tasks, Plan, Run, MigrationCommand)
 
   final case class InspectOptions()
 
@@ -84,3 +84,38 @@ object Main extends CommandsEntryPoint:
   object Tasks extends TaskCommand("tasks", "[DIRECTORY]")
   object Plan extends TaskCommand("plan", "TASK [DIRECTORY]")
   object Run extends TaskCommand("run", "TASK [DIRECTORY] [-- ARGS...]")
+
+  final case class MigrationOptions(require: List[String] = Nil)
+
+  object MigrationCommand extends KyoCommand[MigrationOptions]:
+    override def name: String = "migration"
+    override def help = super.help.copy(argsNameOption = Some("DIRECTORY"))
+    override lazy val finalHelp: caseapp.core.help.Help[?] = help.withHelp
+
+    run { (options, remaining) =>
+      Sync
+        .defer {
+          remaining.all.toList match
+            case Nil | List(_) =>
+              try
+                val root = Path.of(remaining.all.headOption.getOrElse("."))
+                MiseTasks.read(root).map { project =>
+                  val rows = Migration.assess(root, project)
+                  Migration.report(project, rows) -> Migration.unmet(rows, options.require)
+                }
+              catch case _: InvalidPathException => Left("Invalid directory path.")
+            case _ => Left("Usage: auto-mate migration [DIRECTORY] [--require TASK]...")
+        }
+        .map {
+          case Left(error)          => Console.printLineErr(error).andThen(Sync.defer(this.exit(1)))
+          case Right((report, Nil)) => Console.printLine(report)
+          case Right((report, missing)) =>
+            Console
+              .printLine(report)
+              .andThen(
+                Console
+                  .printLineErr(s"Required tasks blocked or absent: ${missing.mkString(", ")}.")
+              )
+              .andThen(Sync.defer(this.exit(1)))
+        }
+    }

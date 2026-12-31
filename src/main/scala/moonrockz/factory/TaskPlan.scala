@@ -5,8 +5,16 @@ import scala.collection.mutable
 enum Action:
   case Script(path: String, args: List[String])
   case Application(path: String, args: List[String])
+  case Sequence(commands: List[Action.Script | Action.Application])
   case Group
   case Unsupported(reason: String)
+
+  def preview: String = this match
+    case Action.Script(path, args)      => ("moonx" :: path :: args).mkString(" ")
+    case Action.Application(path, args) => ("moon run -q" :: path :: args).mkString(" ")
+    case Action.Sequence(commands)      => commands.map(_.preview).mkString("\n  then ")
+    case Action.Group                   => "group"
+    case Action.Unsupported(reason)     => s"preview only ($reason)"
 
 final case class Task(name: String, depends: List[String], waitFor: List[String], action: Action)
 
@@ -14,12 +22,7 @@ final case class TaskPlan private (steps: List[Task]):
   def preview: String =
     val selected = steps.iterator.map(_.name).toSet
     val lines = steps.flatMap { task =>
-      val action = task.action match
-        case Action.Script(path, args)      => ("moonx" :: path :: args).mkString(" ")
-        case Action.Application(path, args) => ("moon run -q" :: path :: args).mkString(" ")
-        case Action.Group                   => "group"
-        case Action.Unsupported(reason)     => s"preview only ($reason)"
-      List(s"${task.name}  $action") ++
+      List(s"${task.name}  ${task.action.preview}") ++
         task.depends.map(name => s"  depends on $name") ++
         task.waitFor.map { name =>
           val state = if selected(name) then "selected" else "not selected"
