@@ -1,67 +1,104 @@
 # Getting started with auto-mate
 
 ![The Moonrockz rabbit taps a phone to bring its robot teammate to life](assets/mobile-activation.png)
-You’ve just cloned a project. Which build tools might you need?
-Start by looking for familiar files in its top-level directory.
 
-## Try the factory on itself
+You’ve changed a Mission Control icon. Does the app still contain the old
+version? Preview the check, run it and update the embedded files if needed.
 
-Install JDK 25 and sbt 2.1.2. From a trusted checkout of
-[auto-mate](https://github.com/moonrockz/auto-mate), run this command.
+## Build the CLI once
+
+In a trusted [auto-mate checkout](https://github.com/moonrockz/auto-mate),
+use JDK 25 and sbt 2.1.2. On macOS or Linux, run these commands.
 
 ```sh
-sbt "run inspect ."
+sbt stage
+export PATH="$PWD/target/auto-mate:$PATH"
+auto-mate inspect .
 ```
 
-Among the sbt messages, look for this line.
+Look for `build.sbt (sbt)`. You can now use `auto-mate` from any folder in
+this shell. On Windows, run `java -jar target/auto-mate/auto-mate.jar inspect .`
+and use the full path to the JAR when you change folders. Keep the adjacent
+`lib` directory with the JAR.
 
-```text
-build.sbt (sbt)
-```
-
-The dot means the current directory. Running sbt builds the factory itself.
-The inspector checks filenames without reading build scripts or executing tasks.
-
-## Check a different project
+## Preview the check
 
 ![The Moonrockz rabbit and its robot teammate share a keyboard](assets/pair-programming.png)
-Suppose you have [Mission Control](https://github.com/moonrockz/mission-control)
-beside your auto-mate checkout. Stay in the same folder and pass the other directory.
+
+Suppose [Mission Control](https://github.com/moonrockz/mission-control)
+sits beside auto-mate. Switch to that checkout. These commands work even
+without mise or MoonBit installed.
 
 ```sh
-sbt "run inspect ../mission-control"
+cd ../mission-control
+auto-mate tasks
+auto-mate plan validate:web-assets
 ```
 
-You should see two files that point to MoonBit.
+The list helps you find a task by name. The plan shows what it would run.
 
 ```text
-moon.mod (MoonBit)
-moon.work (MoonBit)
+.config/mise/config.toml
+validate:web-assets  moonx scripts/web-assets.mbtx --check
+  wait_for validate:packages (not selected)
+  wait_for validate:versions (not selected)
+  wait_for openspec:check (not selected)
+Selected: 1. Executed: 0.
 ```
 
-You can run this inspection without installing MoonBit.
+Only the asset check is selected. A `wait_for` entry controls order when both
+tasks are already in the plan. Try `auto-mate plan web:bundle` to see how
+`depends` brings in `web:assets` before the bundle.
 
-## Understand the result
+## Check the icon
 
-| File | Possible tool or ecosystem |
+**Run tasks only in a checkout you trust.** Tasks can change files and access
+your environment. Follow Mission Control’s setup instructions to install its
+pinned tools with mise first.
+
+```sh
+auto-mate run validate:web-assets
+```
+
+If you see “Web UI static assets are up to date”, you’re done with the check.
+If it reports an old file, the check leaves it untouched and exits with code 1.
+
+**To update the generated files**, rebuild the bundle, then check your changes.
+
+```sh
+auto-mate run web:bundle
+auto-mate run validate:web-assets
+git diff --stat
+```
+
+## Try another task
+
+Pass extra arguments after `--`. Only the requested task receives them.
+For example, read a summary of the local factory ledger as JSON.
+
+```sh
+auto-mate run factory:health -- --storage local --json
+```
+
+## What can I run?
+
+| Command | Scope |
 | --- | --- |
-| `build.sbt` | sbt |
-| `build.zig` | Zig |
-| `moon.mod`, `moon.mod.json`, `moon.work` | MoonBit |
-| `package.json` | Node.js |
+| `inspect [DIRECTORY]` | Looks for top-level build files for sbt, Zig, MoonBit and Node.js. |
+| `tasks [DIRECTORY]` | Lists static task declarations from one project file. |
+| `plan TASK [DIRECTORY]` | Shows prerequisites, ordering and any steps that require mise’s task runner. |
+| `run TASK [DIRECTORY]` | Runs selected steps once, in order, using `mise exec` for the project environment. |
 
-**No recognized files?** Check that you chose the project directory. The inspector
-skips nested folders and symbolic links to files. In a monorepo, try the package
-directory directly.
+Use one of `.config/mise/config.toml`, `mise.toml` or `.mise.toml`.
+The planner reads literal task names and dependency lists. It cannot see
+commands inside scripts, file tasks or the full set of inherited mise settings.
+Resolve conflicting project files or local task overrides with mise.
 
-**Cannot inspect the directory?** Check the path and your read permissions.
-A missing or unreadable directory makes the command fail.
+**Preview only?** The runner supports simple `moonx scripts/NAME.mbtx` and
+`moon run -q apps/NAME` commands with literal arguments, plus dependency
+groups. Shell expressions, command arrays and task-specific settings such
+as `tools` or `env` need mise. If any selected step needs those features,
+auto-mate stops before starting the first step. Use `mise run TASK` directly.
 
-## What comes after inspection?
-
-The files give you a starting point. Check the project's own build guide
-for the versions to install and the commands to run.
-
-We plan to let you trace a build from the output you want back to the tasks
-it needs. Explore the [software factory roadmap](https://github.com/moonrockz/mission-control-suite/blob/main/kb/factory-roadmap.md)
-to see where that work fits.
+A failed command stops the run and returns its exit code. There’s no automatic
+retry. Nested `auto-mate run` calls are blocked to prevent forwarding loops.

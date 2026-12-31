@@ -1,0 +1,109 @@
+package moonrockz.factory
+
+import java.io.IOException
+import java.nio.file.{Files, LinkOption, Path}
+import org.tomlj.{Toml, TomlArray, TomlTable}
+import scala.jdk.CollectionConverters.*
+
+/** Static declarations from a single project file. Never ask mise to evaluate the project here. */
+final case class MiseTasks(source: String, tasks: Map[String, Task]):
+  def listing: String =
+    val rows = tasks.values.toList.sortBy(_.name).map { task =>
+      task.action match
+        case Action.Unsupported(reason) => s"${task.name}  (preview only: $reason)"
+        case _                          => task.name
+    }
+    (s"$source (${rows.size} tasks)" :: rows).mkString("\n")
+
+object MiseTasks:
+  private val sources = List(".config/mise/config.toml", "mise.toml", ".mise.toml")
+  private val namePattern = "[a-zA-Z0-9_][a-zA-Z0-9_.:-]*".r
+  private val supported = Set("run", "description", "depends", "wait_for")
+
+  def read(root: Path): Either[String, MiseTasks] =
+    try
+      sources.filter(p => Files.exists(root.resolve(p), LinkOption.NOFOLLOW_LINKS)) match
+        case Nil => Left(s"No mise task file in '$root'. Looked for ${sources.mkString(", ")}.")
+        case List(file) =>
+          val path = root.resolve(file)
+          if !regular(root, path) then
+            Left(s"Expected a regular project file without symbolic links at $file.")
+          else
+            val overrides =
+              List(".config/mise/config.local.toml", "mise.local.toml", ".mise.local.toml")
+            if overrides.exists(local => conflicts(root, root.resolve(local))) then
+              Left("Cannot resolve local mise task overrides. Use mise run.")
+            else parse(file, Files.readString(path))
+        case files =>
+          Left(s"Multiple mise files found: ${files.mkString(", ")}. Choose one source.")
+    catch case _: IOException => Left(s"Cannot read the mise configuration in '$root'.")
+
+  private def conflicts(root: Path, file: Path): Boolean =
+    if Files.notExists(file, LinkOption.NOFOLLOW_LINKS) then false
+    else if !regular(root, file) then true
+    else
+      val config = Toml.parse(Files.readString(file))
+      config.hasErrors() || config.contains("tasks")
+
+  private def regular(root: Path, path: Path): Boolean =
+    Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) &&
+      path.toRealPath() == root.toRealPath().resolve(root.relativize(path))
+
+  private[factory] def parse(source: String, text: String): Either[String, MiseTasks] =
+    val result = Toml.parse(text)
+    if result.hasErrors() then
+      Left(s"Invalid TOML in $source at ${result.errors().get(0).position()}.")
+    else
+      result.get("tasks") match
+        case table: TomlTable =>
+          val tasks = Map.newBuilder[String, Task]
+          val names = table.keySet().asScala.toList.sorted.iterator
+          while names.hasNext do
+            val name = names.next()
+            if !namePattern.matches(name) then return Left(s"Unsupported task name in $source.")
+            val parsed = table.get(java.util.List.of(name)) match
+              case spec: TomlTable =>
+                for
+                  deps <- edges(spec, "depends", name)
+                  waits <- edges(spec, "wait_for", name)
+                yield
+                  val extra = spec.keySet().asScala.toSet -- supported
+                  val action = if extra.nonEmpty then
+                    Action.Unsupported(
+                      "task settings: " + extra.toList.sorted
+                        .map(_.filterNot(_.isControl))
+                        .mkString(", ")
+                    )
+                  else command(spec.get("run"), deps.nonEmpty)
+                  Task(name, deps, waits, action)
+              case script: String => Right(Task(name, Nil, Nil, command(script, false)))
+              case _              => Left(s"Invalid declaration for '$name'.")
+            parsed match
+              case Right(task) => tasks += name -> task
+              case Left(error) => return Left(error)
+          Right(MiseTasks(source, tasks.result()))
+        case _ => Left(s"No [tasks] table in $source.")
+
+  private def edges(spec: TomlTable, key: String, name: String): Either[String, List[String]] =
+    val error = Left(s"Expected literal task names for '$key' in '$name'.")
+    spec.get(key) match
+      case null             => Right(Nil)
+      case array: TomlArray =>
+        val entries = array.toList.asScala.toList
+        val names = entries.collect { case s: String if namePattern.matches(s) => s }
+        if names.size == entries.size then Right(names.distinct) else error
+      case _ => error
+
+  // Recognize complete argv shapes. Shell expansion, templates and multi-step scripts stay with mise.
+  private val script = """moonx[ \t]+scripts/[a-zA-Z0-9_-]+\.mbtx(?:[ \t]+[a-zA-Z0-9_./:-]+)*""".r
+  private val app = """moon run -q apps/[a-zA-Z0-9_-]+(?:[ \t]+[a-zA-Z0-9_./:-]+)*""".r
+
+  private def command(value: Any, hasDeps: Boolean): Action = value match
+    case null if hasDeps                => Action.Group
+    case s: String if script.matches(s) =>
+      val parts = s.split("[ \t]+").toList
+      Action.Script(parts(1), parts.drop(2))
+    case s: String if app.matches(s) =>
+      val parts = s.split("[ \t]+").toList
+      Action.Application(parts(3), parts.drop(4))
+    case _ => Action.Unsupported("requires mise run")

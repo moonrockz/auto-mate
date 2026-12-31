@@ -27,9 +27,35 @@ lazy val root = project.in(file("."))
     libraryDependencies ++= Seq(
       kyo("kyo-core"),
       kyo("kyo-case-app"),
+      "org.tomlj" % "tomlj" % "1.1.1",
       kyo("kyo-test-runner") % Test
     ),
     Laika / sourceDirectories := Seq(baseDirectory.value / "docs"),
     Laika / target := baseDirectory.value / "target" / "docs",
     laikaExtensions ++= Seq(laika.format.Markdown.GitHubFlavor, laika.config.SyntaxHighlighting)
   )
+
+// The staged CLI runs directly from a consumer checkout, without starting sbt.
+lazy val runtimeJars = taskKey[Seq[File]]("Collect auto-mate runtime libraries")
+runtimeJars := Def.uncached {
+  val converter = fileConverter.value
+  val jars = (Runtime / externalDependencyClasspath).value.map(a => converter.toPath(a.data).toFile)
+  require(jars.forall(_.isFile) && jars.map(_.getName).distinct.size == jars.size)
+  jars
+}
+Compile / packageBin / packageOptions += Package.ManifestAttributes(
+  "Class-Path" -> runtimeJars.value.map(f => "lib/" + f.getName).mkString(" ")
+)
+lazy val stage = taskKey[Unit]("Stage the CLI under target/auto-mate")
+stage := Def.uncached {
+  val output = baseDirectory.value / "target" / "auto-mate"
+  val jar = fileConverter.value.toPath((Compile / packageBin).value).toFile
+  IO.delete(output / "lib")
+  IO.createDirectory(output / "lib")
+  runtimeJars.value.foreach(f => IO.copyFile(f, output / "lib" / f.getName))
+  IO.copyFile(jar, output / "auto-mate.jar")
+  val launcher = output / "auto-mate"
+  IO.copyFile(baseDirectory.value / "src" / "launcher" / "auto-mate", launcher)
+  launcher.setExecutable(true)
+  ()
+}
