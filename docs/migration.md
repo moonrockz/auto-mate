@@ -27,10 +27,11 @@ are selected. No tool or task runs during this inspection.
   you rely on. A missing or blocked requirement exits 1. An inventory alone
   can succeed with blocked tasks. An unreadable configuration fails either way.
 
-Keep mise installed. Even candidates use `mise exec` for the project
-environment. A script such as `ci-local.mbtx` can also call `mise run`
-internally. The report reads declarations and checks paths. It does not
-inspect script bodies or determine whether a release is safe to publish.
+Keep mise installed. Auto-mate uses `mise exec` for the project environment
+and delegates the live task listing to `mise tasks`. A script such as
+`ci-local.mbtx` can also call `mise run` internally. The report checks
+declarations and paths. It cannot inspect script bodies or determine
+whether a release is safe to publish.
 
 ## Compare the skills check
 
@@ -53,9 +54,10 @@ removes its Git remote and uses a disposable local ledger.
 tests/mission-control.sh ../mission-control a015fac2f6c16783c28228e313d78d1080a57e0c
 ```
 
-The trial runs the five baseline checks at that revision and tests a missing
-draft. It introduces drift in a skill and a schema, checks the failure
-statuses and compares the ledger and convergence reports byte for byte.
+The trial compares the tasks and test totals for the full `validate` group.
+It also tries an invalid specification, a missing draft and edits to a skill
+and a schema. It checks the failure statuses and compares the ledger and
+convergence reports byte for byte.
 Supply another trusted revision to check for regressions before switching.
 
 ## What the factory already does
@@ -65,10 +67,51 @@ as the inventory. The table covers the MoonBit checkout at that revision.
 **Compared** applies only to the behavior named in each row. Mission Control
 still implements the tools and checks behind the commands.
 
-The report identified **93 candidates and 14 blocked tasks** out of 107.
-For example, `openspec:check` now runs both bundle checks in sequence.
-The separate `validate:openspec` task needs a task-specific environment
-and two more command forms. That also blocks its parent, `validate`.
+On macOS, **all 107 tasks passed the static checks**. The report tells
+you which commands auto-mate can prepare. It cannot tell you whether
+those commands work on your machine.
+
+Try the full validation group in a trusted Mission Control checkout.
+
+```sh
+auto-mate migration --require validate
+auto-mate plan validate
+auto-mate run validate
+```
+
+Both runners executed 14 commands across 12 tasks. Each passed 163 OpenSpec
+items and 22 JavaScript acceptance tests. When one specification was
+invalid, both stopped `validate:openspec` before the acceptance tests and
+returned exit code 1. Auto-mate runs steps sequentially. Mise can run
+independent steps concurrently.
+
+**Environment and tools.** The OpenSpec task sets `OPENSPEC_TELEMETRY=0`
+for both commands. Auto-mate applies it through `/usr/bin/env` after mise
+loads the project environment. It sets `MISE_ACTIVATE_AGGRESSIVE=1` for
+those processes and tasks with tool versions to put the requested tools first. If
+`/usr/bin/env` is unavailable, continue using `mise run validate`.
+
+### What cleared the last 12 blockers?
+
+The trial checks that all 12 entry points remain candidates. Here’s what
+it actually runs in the temporary checkout.
+
+| Declarations | What the trial checks |
+| --- | --- |
+| Eight tasks request their own tools | Both runners pass `lint:yaml` and build byte-identical Wasm with `rego:engine`. Six more tasks use these settings for browsers, Rego SDKs, guest kits, Scala and tutorials. |
+| `list-tasks` | The live task listings match byte for byte. |
+| `rdf:tests:sync` | Invalid arguments return 2. Both runners still check the embedded RDF files. The trial never requests new upstream data. |
+| `build:glibc` and `test:native-zig` | Both Zig wrappers reach the intended script and return 2 for invalid arguments. Check your toolchain before a full build. |
+
+For example, preview the tools and try the linter before switching a hook.
+
+```sh
+auto-mate plan lint:yaml
+auto-mate run lint:yaml
+```
+
+Look for `YAML lint complete`. If the tool versions are missing, check
+your mise installation before retrying.
 
 ### Local checks and shared files
 
@@ -94,7 +137,7 @@ and two more command forms. That also blocks its parent, `validate`.
 | --- | --- | --- |
 | Guide people and agents | Keep the dictionary, KB, skills, language profiles, local rules, reviews, performance and UX audits, documentation scoring and feedback in Mission Control. | Map command roles in each profile. Preserve independent reviews, evidence and named decision makers. |
 | Plan and land work | Keep journey milestones, work tracking, standard and campaign flows, spikes, verification modes, hooks and landing checks in Mission Control. | Compare required coverage and failure behavior for each gate before changing hooks or branch rules. |
-| Build, lint and test | Keep existing entry points. The full `validate` group still needs `validate:openspec`. Browser, guest kit, Rego and tutorial tasks need task-specific tools. | Verify native, Wasm, Wasm GC and JS independently. Preserve browser engines, launch, smoke, property and acceptance coverage. |
+| Build, lint and test | **Compared** the full `validate` group on macOS. Tool requests are visible in each plan. | Verify native, Wasm, Wasm GC and JS independently. Preserve browser engines, launch, smoke, property and acceptance coverage. |
 | Run CI and measure delivery | Keep local CI levels, scope selection, pass records, metrics, runner budgets and `ci-ok` with the existing workflows. | Compare selected jobs, skipped work, trust and stale results on the same revision. |
 | Package and release | Keep versioning, site and binary builds, channel manifests, signatures, provenance, smoke checks, waivers and publication on the existing routes. | Compare dry runs by platform. Retain manual Stable promotion and verify artifact identity before any real switch. |
 

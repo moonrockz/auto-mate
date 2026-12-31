@@ -67,7 +67,23 @@ object MiseTasks:
                   deps <- edges(spec, "depends", name)
                   waits <- edges(spec, "wait_for", name)
                 yield
-                  val extra = spec.keySet().asScala.toSet -- supported
+                  val environment = spec.get("env") match
+                    case env: TomlTable
+                        if env.keySet().asScala.toSet == Set("OPENSPEC_TELEMETRY") &&
+                          env.get("OPENSPEC_TELEMETRY") == "0" =>
+                      TaskEnvironment.DisableOpenSpecTelemetry
+                    case _ => TaskEnvironment.Inherit
+                  val allowed =
+                    if environment == TaskEnvironment.Inherit then supported else supported + "env"
+                  val pins = ToolPin.parse(spec.get("tools"))
+                  val post = spec.get("depends_post") match
+                    case a: TomlArray if a.size() == 1 =>
+                      a.get(0) match
+                        case n: String if namePattern.matches(n) => Some(n)
+                        case _                                   => None
+                    case _ => None
+                  val handled = allowed ++ pins.map(_ => "tools") ++ post.map(_ => "depends_post")
+                  val extra = spec.keySet().asScala.toSet -- handled
                   val action = if extra.nonEmpty then
                     Action.Unsupported(
                       "task settings: " + extra.toList.sorted
@@ -75,7 +91,7 @@ object MiseTasks:
                         .mkString(", ")
                     )
                   else command(spec.get("run"), deps.nonEmpty)
-                  Task(name, deps, waits, action)
+                  Task(name, deps, waits, action, environment, pins.getOrElse(Nil), post)
               case script: String => Right(Task(name, Nil, Nil, command(script, false)))
               case _              => Left(s"Invalid declaration for '$name'.")
             parsed match
@@ -98,20 +114,35 @@ object MiseTasks:
   private val script = """moonx[ \t]+scripts/[a-zA-Z0-9_-]+\.mbtx(?:[ \t]+[a-zA-Z0-9_./:-]+)*""".r
   private val app = """moon run -q apps/[a-zA-Z0-9_-]+(?:[ \t]+[a-zA-Z0-9_./:-]+)*""".r
 
+  private val zigCross =
+    """moonx moonrockz/zig-cross@([0-9]+\.[0-9]+\.[0-9]+) exec (host|linux-x64) -- moonx (scripts/[A-Za-z0-9_-]+\.mbtx)""".r
+  private val moonTest =
+    """moon test (tests/[a-zA-Z0-9_-]+) --deny-warn --target (js|native|wasm|wasm-gc)""".r
+
   private def command(value: Any, hasDeps: Boolean): Action = value match
+    case "mise tasks"     => Action.ListTasks
     case null if hasDeps  => Action.Group
     case array: TomlArray =>
       val entries = array.toList.asScala.toList
-      val commands = entries.flatMap(literal)
+      val commands = entries.flatMap[Invocation](literal)
       if commands.nonEmpty && commands.size == entries.size then Action.Sequence(commands)
       else Action.Unsupported("unsupported command sequence")
     case other => literal(other).getOrElse(Action.Unsupported("requires mise run"))
 
-  private def literal(value: Any): Option[Action.Script | Action.Application] = value match
-    case s: String if script.matches(s) =>
+  private def literal(value: Any): Option[Invocation] = value match
+    case s: String => literalString(s)
+    case _         => None
+
+  private def literalString(value: String): Option[Invocation] = value match
+    case zigCross(version, target, path)    => Some(Action.ZigCross(version, target, path))
+    case "openspec validate --all --strict" => Some(Action.OpenSpecValidate)
+    case s if moonTest.matches(s)           =>
+      val parts = s.split(" ")
+      Some(Action.MoonTest(parts(2), parts.last))
+    case s if script.matches(s) =>
       val parts = s.split("[ \t]+").toList
       Some(Action.Script(parts(1), parts.drop(2)))
-    case s: String if app.matches(s) =>
+    case s if app.matches(s) =>
       val parts = s.split("[ \t]+").toList
       Some(Action.Application(parts(3), parts.drop(4)))
     case _ => None

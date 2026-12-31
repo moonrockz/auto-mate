@@ -25,10 +25,10 @@ class MigrationTest extends Test[Any]:
           |[tasks.nested]
           |depends = ["extension:kits", "validate:openspec"]
           |[tasks."extension:kits"]
-          |tools = { scala = "3" }
+          |tools = { scala = "latest" }
           |run = "moonx scripts/kits.mbtx"
           |[tasks."validate:openspec"]
-          |env = { OPENSPEC_TELEMETRY = "0" }
+          |env = { OTHER_SETTING = "0" }
           |run = "openspec validate --strict"
           |[tasks.checks]
           |wait_for = ["validate:openspec"]
@@ -119,4 +119,77 @@ class MigrationTest extends Test[Any]:
       }
       assert(results.forall(_.isLeft))
     }
+  }
+
+  private val validation = project(
+    """[tasks.validate]
+      |depends = ["validate:openspec", "other"]
+      |[tasks."validate:openspec"]
+      |env = { OPENSPEC_TELEMETRY = "0" }
+      |run = [
+      |  "openspec validate --all --strict",
+      |  "moon test tests/acceptance --deny-warn --target js",
+      |]
+      |[tasks.other]
+      |run = "moonx scripts/check.mbtx"
+      |"""
+  )
+
+  "uses the task setting for both validation commands and leaves siblings alone" in {
+    inProject { root =>
+      Files.createDirectories(root.resolve("tests/acceptance"))
+      Files.createFile(Files.createDirectory(root.resolve("scripts")).resolve("check.mbtx"))
+      val plan = TaskPlan.select(validation.tasks, "validate").toOption.get
+      assert(plan.preview.contains("env OPENSPEC_TELEMETRY=0"))
+      val calls = List.newBuilder[List[String]]
+      val result = LocalRunner.execute(root, plan, Nil) { (_, argv) =>
+        calls += argv
+        0
+      }
+      val base = List("mise", "exec", "--")
+      val scoped = base ++ List("/usr/bin/env", "OPENSPEC_TELEMETRY=0")
+      if Files.isExecutable(java.nio.file.Path.of("/usr/bin/env")) then
+        assert(result.isRight)
+        assert(
+          calls.result() == List(
+            scoped ++ List("openspec", "validate", "--all", "--strict"),
+            scoped ++ List("moon", "test", "tests/acceptance", "--deny-warn", "--target", "js"),
+            base ++ List("moonx", "scripts/check.mbtx")
+          )
+        )
+      else
+        assert(result.isLeft)
+        assert(calls.result().isEmpty)
+    }
+  }
+
+  "refuses missing acceptance tests before any command and blocks the parent group" in {
+    inProject { root =>
+      Files.createFile(Files.createDirectory(root.resolve("scripts")).resolve("check.mbtx"))
+      val rows = Migration.assess(root, validation)
+      assert(
+        Migration.unmet(rows, List("validate", "other", "validate:openspec")) == List(
+          "validate",
+          "validate:openspec"
+        )
+      )
+      val plan = TaskPlan.select(validation.tasks, "validate").toOption.get
+      assert(LocalRunner.execute(root, plan, Nil)((_, _) => sys.error("started")).isLeft)
+    }
+  }
+
+  "keeps environment overrides, templates and other command forms out of the runner" in {
+    val tasks = project(
+      """[tasks]
+        |other = { env={OPENSPEC_TELEMETRY="0",OTHER="private"}, run="openspec validate --all --strict" }
+        |template = { env={OPENSPEC_TELEMETRY="{{secret}}"}, run="openspec validate --all --strict" }
+        |enabled = { env={OPENSPEC_TELEMETRY="1"}, run="openspec validate --all --strict" }
+        |shell = "openspec validate --all --strict && echo oops"
+        |escape = "moon test tests/../outside --deny-warn --target js"
+        |unknown = "moon test tests/spec --deny-warn --target unknown"
+        |"""
+    )
+    assert(tasks.tasks.values.forall(_.action.isInstanceOf[Action.Unsupported]))
+    assert(!tasks.listing.contains("private"))
+    assert(!tasks.listing.contains("secret"))
   }

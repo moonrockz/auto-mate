@@ -30,8 +30,11 @@ object Migration:
       "Static checks only. Verify tools, script behavior and outputs before switching runners."
     )
     val gaps = blocked.map(row => s"  ${row.target}  ${row.blockers.mkString(", ")}")
-    (heading ++ List("", "Blocked") ++ gaps ++ List("", "Candidates for comparison") ++
-      candidates.map(row => s"  ${row.target}")).mkString("\n")
+    def section(title: String, lines: List[String]) =
+      if lines.isEmpty then Nil else List("", title) ++ lines
+    (heading ++ section("Blocked", gaps) ++
+      section("Candidates for comparison", candidates.map(row => s"  ${row.target}")))
+      .mkString("\n")
 
   def unmet(rows: List[Migration], required: List[String]): List[String] =
     val candidates = rows.iterator.filter(_.candidate).map(_.target).toSet

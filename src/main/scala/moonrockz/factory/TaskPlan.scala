@@ -2,27 +2,57 @@ package moonrockz.factory
 
 import scala.collection.mutable
 
+type Invocation = Action.Script | Action.Application | Action.OpenSpecValidate.type |
+  Action.MoonTest | Action.ZigCross
+
 enum Action:
   case Script(path: String, args: List[String])
   case Application(path: String, args: List[String])
-  case Sequence(commands: List[Action.Script | Action.Application])
+  case ZigCross(version: String, target: String, path: String)
+  case ListTasks
+  case OpenSpecValidate
+  case MoonTest(path: String, backend: String)
+  case Sequence(commands: List[Invocation])
   case Group
   case Unsupported(reason: String)
 
   def preview: String = this match
-    case Action.Script(path, args)      => ("moonx" :: path :: args).mkString(" ")
-    case Action.Application(path, args) => ("moon run -q" :: path :: args).mkString(" ")
+    case Action.Script(path, args)              => ("moonx" :: path :: args).mkString(" ")
+    case Action.Application(path, args)         => ("moon run -q" :: path :: args).mkString(" ")
+    case Action.ZigCross(version, target, path) =>
+      s"moonx moonrockz/zig-cross@$version exec $target -- moonx $path"
+    case Action.ListTasks               => "mise tasks"
+    case Action.OpenSpecValidate        => "openspec validate --all --strict"
+    case Action.MoonTest(path, backend) => s"moon test $path --deny-warn --target $backend"
     case Action.Sequence(commands)      => commands.map(_.preview).mkString("\n  then ")
     case Action.Group                   => "group"
     case Action.Unsupported(reason)     => s"preview only ($reason)"
 
-final case class Task(name: String, depends: List[String], waitFor: List[String], action: Action)
+enum TaskEnvironment:
+  case Inherit, DisableOpenSpecTelemetry
 
-final case class TaskPlan private (steps: List[Task]):
+final case class Task(
+    name: String,
+    depends: List[String],
+    waitFor: List[String],
+    action: Action,
+    environment: TaskEnvironment = TaskEnvironment.Inherit,
+    tools: List[ToolPin] = Nil,
+    post: Option[String] = None
+)
+
+final case class TaskPlan private (primary: List[Task], post: Option[Task]):
+  val target: Task = primary.last
+  val steps: List[Task] = primary ++ post
   def preview: String =
     val selected = steps.iterator.map(_.name).toSet
     val lines = steps.flatMap { task =>
-      List(s"${task.name}  ${task.action.preview}") ++
+      val settings = task.environment match
+        case TaskEnvironment.Inherit                  => Nil
+        case TaskEnvironment.DisableOpenSpecTelemetry => List("  env OPENSPEC_TELEMETRY=0")
+      List(s"${task.name}  ${task.action.preview}") ++ settings ++
+        task.tools.map(pin => s"  tool ${pin.argument}") ++
+        task.post.map(name => s"  depends_post $name (also on failure)") ++
         task.depends.map(name => s"  depends on $name") ++
         task.waitFor.map { name =>
           val state = if selected(name) then "selected" else "not selected"
@@ -40,7 +70,9 @@ object TaskPlan:
       val name = queue.dequeue()
       if selected.add(name) then
         tasks.get(name) match
-          case None       => return Left(s"Unknown task '$name'. Check the tasks list.")
+          case None => return Left(s"Unknown task '$name'. Check the tasks list.")
+          case Some(task) if task.post.nonEmpty && task.name != target =>
+            return Left(s"Nested depends_post on '$name' needs mise run.")
           case Some(task) => queue.enqueueAll(task.depends)
 
     val waiting = mutable.Map.empty[String, Int]
@@ -70,4 +102,16 @@ object TaskPlan:
     val blocked = selected.filter(name => waiting.getOrElse(name, 0) > 0)
     if blocked.nonEmpty then
       Left(s"Dependency or ordering cycle blocks: ${blocked.mkString(", ")}.")
-    else Right(new TaskPlan(steps.result()))
+    else
+      val ordered = steps.result()
+      tasks(target).post match
+        case None       => Right(new TaskPlan(ordered, None))
+        case Some(name) =>
+          // A post task runs even after a nonzero exit. Never flatten it into a success dependency.
+          tasks.get(name) match
+            case None => Left(s"Unknown post task '$name'.")
+            case Some(task)
+                if selected(name) || ordered.size != 1 || task.depends.nonEmpty ||
+                  task.post.nonEmpty || task.waitFor.nonEmpty || tasks(target).waitFor.nonEmpty =>
+              Left(s"Overlapping or nested depends_post for '$target' needs mise run.")
+            case Some(task) => Right(new TaskPlan(ordered, Some(task)))
