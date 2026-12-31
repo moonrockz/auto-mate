@@ -28,6 +28,7 @@ lazy val root = project.in(file("."))
       kyo("kyo-core"),
       kyo("kyo-case-app"),
       "org.tomlj" % "tomlj" % "1.1.1",
+      "org.scalameta" %% "scalameta" % "4.17.3",
       kyo("kyo-test-runner") % Test
     ),
     Laika / sourceDirectories := Seq(baseDirectory.value / "docs"),

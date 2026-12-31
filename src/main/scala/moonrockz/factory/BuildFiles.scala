@@ -10,6 +10,8 @@ final case class BuildFile(name: String, tool: String)
 
 object BuildFiles:
   val defaults: List[BuildFile] = List(
+    BuildFile("automate.scala", "auto-mate"),
+    BuildFile("factory.scala", "auto-mate"),
     BuildFile("build.sbt", "sbt"),
     BuildFile("build.zig", "Zig"),
     BuildFile("moon.mod", "MoonBit"),
