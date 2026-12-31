@@ -52,7 +52,7 @@ object Main extends CommandsEntryPoint:
           if paths.size > 1 then invalid
           else
             val root = Path.of(paths.headOption.getOrElse("."))
-            MiseTasks.read(root).left.map(RunFailure(_)).flatMap(action(root, _))
+            ProjectTasks.read(root).left.map(RunFailure(_)).flatMap(action(root, _))
 
         (this, positional, args) match
           case (Tasks, paths, Nil) => project(paths)((_, tasks) => Right(Some(tasks.listing)))
@@ -99,7 +99,7 @@ object Main extends CommandsEntryPoint:
             case Nil | List(_) =>
               try
                 val root = Path.of(remaining.all.headOption.getOrElse("."))
-                MiseTasks.read(root).map { project =>
+                ProjectTasks.read(root).map { project =>
                   val rows = Migration.assess(root, project)
                   Migration.report(project, rows) -> Migration.unmet(rows, options.require)
                 }

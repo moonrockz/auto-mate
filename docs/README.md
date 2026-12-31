@@ -80,6 +80,13 @@ For example, read a summary of the local factory ledger as JSON.
 auto-mate run factory:health -- --storage local --json
 ```
 
+## How can I combine checks?
+
+[Define a local verification group](composition.md) in `automate.scala`.
+Preview it with `auto-mate plan verify` before running lint and validation
+together. If a Scala file is present, its name appears alongside the mise
+file in the plan.
+
 ## Can I move a workflow?
 
 Run `auto-mate migration` to find tasks blocked by their own settings or
@@ -90,8 +97,8 @@ compare real checks and ledger reports before changing an entry point.
 
 | Command | Scope |
 | --- | --- |
-| `inspect [DIRECTORY]` | Looks for top-level build files for sbt, Zig, MoonBit and Node.js. |
-| `tasks [DIRECTORY]` | Lists static task declarations from one project file. |
+| `inspect [DIRECTORY]` | Looks for top-level build files for auto-mate, sbt, Zig, MoonBit and Node.js. |
+| `tasks [DIRECTORY]` | Lists mise tasks and any Scala groups or overrides. |
 | `migration [DIRECTORY]` | Checks declared task graphs and local paths without running any task. |
 | `plan TASK [DIRECTORY]` | Shows prerequisites, ordering and any steps that require mise’s task runner. |
 | `run TASK [DIRECTORY]` | Runs selected steps once, in order, using `mise exec` for the project environment. |

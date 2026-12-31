@@ -28,6 +28,8 @@ auto-mate plan validate:web-assets ../mission-control
 Ready to run it? In a **trusted** checkout with its mise tools installed,
 `auto-mate run validate:web-assets ../mission-control` checks for stale assets.
 See [Getting Started](docs/README.md) for the repair step and supported tasks.
+[Compose existing tasks in Scala](docs/composition.md) to run lint and validation
+together with `auto-mate run verify`.
 Use the [factory migration guide](docs/migration.md) to see which checks
 have been compared and which responsibilities stay with Mission Control.
 The [published guide](https://moonrockz.github.io/auto-mate/) follows main.

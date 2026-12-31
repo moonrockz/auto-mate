@@ -17,7 +17,7 @@ final case class MiseTasks(source: String, tasks: Map[String, Task]):
 
 object MiseTasks:
   private val sources = List(".config/mise/config.toml", "mise.toml", ".mise.toml")
-  private val namePattern = "[a-zA-Z0-9_][a-zA-Z0-9_.:-]*".r
+  private[factory] val namePattern = "[a-zA-Z0-9_][a-zA-Z0-9_.:-]*".r
   private val supported = Set("run", "description", "depends", "wait_for")
 
   def read(root: Path): Either[String, MiseTasks] =
@@ -91,7 +91,16 @@ object MiseTasks:
                         .mkString(", ")
                     )
                   else command(spec.get("run"), deps.nonEmpty)
-                  Task(name, deps, waits, action, environment, pins.getOrElse(Nil), post)
+                  Task(
+                    name,
+                    deps,
+                    waits,
+                    action,
+                    environment,
+                    pins.getOrElse(Nil),
+                    post,
+                    unsupportedPost = extra.contains("depends_post")
+                  )
               case script: String => Right(Task(name, Nil, Nil, command(script, false)))
               case _              => Left(s"Invalid declaration for '$name'.")
             parsed match

@@ -115,7 +115,7 @@ object LocalRunner:
         case Left(reason) =>
           return Left(
             RunFailure(
-              s"Cannot run ${task.name} ($reason). Check the project or use mise run ${target.name}."
+              s"Cannot run ${task.name} ($reason). Check the task definition and its inputs."
             )
           )
         case Right(calls) => calls.foreach(argv => commands += task.name -> (argv ++ extra))

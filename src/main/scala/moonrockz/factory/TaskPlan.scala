@@ -38,7 +38,8 @@ final case class Task(
     action: Action,
     environment: TaskEnvironment = TaskEnvironment.Inherit,
     tools: List[ToolPin] = Nil,
-    post: Option[String] = None
+    post: Option[String] = None,
+    unsupportedPost: Boolean = false
 )
 
 final case class TaskPlan private (primary: List[Task], post: Option[Task]):
